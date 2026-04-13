@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeySpace — A Cultural Space by HeyStudio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700;1,900&family=Barlow:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#ffffff;--fg:#000000;--fg-mid:#aaaaaa;--fg-faint:#e8e8e8;--tr:0.35s ease;}
+body.dark{--bg:#080808;--fg:#f0f0f0;--fg-mid:#aaaaaa;--fg-faint:#1e1e1e;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);transition:background var(--tr),color var(--tr);font-family:'Barlow',sans-serif;}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;z-index:9999;}
+#loader-shape{width:90px;height:90px;clip-path:polygon(0% 0%,100% 0%,100% 100%,0% 100%);background:#E81010;transition:clip-path .22s ease,background .22s ease;}
+
+/* ── APP ── */
+#app{position:fixed;inset:0;opacity:0;}
+
+/* ── HEADER ── */
+#hdr{position:fixed;top:0;left:0;right:0;padding:22px 32px;display:flex;justify-content:space-between;align-items:flex-start;z-index:300;pointer-events:none;}
+
+/* ── LOGO — Helvetica, HS → HeySpace ── */
+#logo{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:26px;letter-spacing:-0.5px;color:var(--fg);text-decoration:none;pointer-events:all;cursor:pointer;transition:color var(--tr);user-select:none;display:inline-flex;align-items:baseline;white-space:nowrap;}
+.l-static{display:inline-block;}
+.l-expand{display:inline-block;max-width:0;overflow:hidden;transition:max-width .4s cubic-bezier(.4,0,.2,1);white-space:nowrap;vertical-align:baseline;}
+#logo:hover .l-ey  {max-width:45px;}
+#logo:hover .l-pace{max-width:100px;}
+
+/* ── NAV ── */
+#nav{display:flex;gap:8px;pointer-events:all;}
+.nbtn{background:#e2e2e2;color:#000000;border:none;padding:5px 14px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:0.3px;text-transform:none;cursor:pointer;transition:background var(--tr),color var(--tr),opacity .2s;}
+.nbtn:hover{opacity:.6;}
+body.dark .nbtn{background:#2a2a2a;color:#dddddd;}
+
+/* ── FOOTER ── */
+#ftr{position:fixed;bottom:22px;right:32px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;font-weight:300;letter-spacing:1.5px;text-transform:uppercase;color:var(--fg-mid);transition:color var(--tr);z-index:300;}
+
+/* ── DARK TOGGLE — semicircle bottom-left ── */
+#dark-btn{position:fixed;bottom:22px;left:32px;width:36px;height:18px;background:var(--fg);border-radius:0 0 18px 18px;cursor:pointer;z-index:300;transition:background var(--tr),transform .4s cubic-bezier(.4,0,.2,1);}
+body.dark #dark-btn{transform:rotate(180deg);}
+
+/* ── HEY BUTTONS (right + left, symmetric) ── */
+#hey-btn,#hey-btn-left{position:fixed;top:50%;transform:translateY(-50%);z-index:300;background:none;border:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:20px;letter-spacing:0;color:#aaaaaa;cursor:pointer;transition:color .25s;writing-mode:vertical-lr;text-orientation:mixed;padding:8px 0;line-height:1;}
+#hey-btn{right:26px;}
+#hey-btn-left{left:26px;transform:translateY(-50%) rotate(180deg);}
+#hey-btn .hl,#hey-btn-left .hl{display:inline-block;}
+
+/* ── MAIN PAGE ── */
+#main-page{position:fixed;inset:0;}
+#circle-wrap{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;}
+#main-svg{position:absolute;top:0;left:0;width:600px;height:600px;overflow:visible;transition:opacity .3s;}
+
+/* ── CATEGORY LIST — Helvetica ── */
+#cat-list{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:2px;align-items:center;pointer-events:all;z-index:10;width:160px;user-select:none;transition:opacity .3s;}
+.cat-item{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-style:normal;font-weight:400;font-size:12px;color:var(--fg-mid);cursor:pointer;transition:color .15s,font-weight .15s,letter-spacing .15s;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;text-align:center;padding:3px 0;line-height:1.4;}
+.cat-item:hover{color:var(--fg);font-weight:700;letter-spacing:.3px;}
+.cat-item.lit{color:var(--fg);font-weight:700;letter-spacing:.3px;}
+
+/* ── ACTIVITY LABEL ── */
+#act-label{position:fixed;pointer-events:none;opacity:0;transition:opacity .18s;z-index:600;max-width:200px;}
+#act-label .ln{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;color:var(--fg);display:block;text-transform:uppercase;letter-spacing:.5px;transition:color var(--tr);}
+#act-label .ls{font-family:'Barlow',sans-serif;font-size:11px;font-weight:300;font-style:italic;color:var(--fg-mid);display:block;transition:color var(--tr);line-height:1.5;}
+
+/* ── CHAOS LABEL (large centre text) ── */
+#chaos-label{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:900;opacity:0;transition:opacity .18s;max-width:90vw;}
+#chaos-label .cl-name{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:900;font-size:clamp(52px,9vw,128px);line-height:.85;letter-spacing:-3px;text-transform:uppercase;}
+#chaos-label .cl-sub{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:13px;letter-spacing:2.5px;text-transform:uppercase;color:var(--fg-mid);margin-top:14px;transition:color var(--tr);}
+
+/* ── TRANSITION OVERLAY ── */
+#tx-overlay{position:fixed;inset:0;pointer-events:none;z-index:800;overflow:hidden;}
+.tx-circle{position:absolute;border-radius:50%;transform:scale(0);transform-origin:center;}
+
+/* ── ACTIVITY PAGE ── */
+#act-page{position:fixed;inset:0;background:var(--bg);display:none;z-index:400;overflow:hidden;transition:background var(--tr);}
+.ap-back{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:1.8px;text-transform:uppercase;background:none;border:none;color:var(--fg-mid);cursor:pointer;display:flex;align-items:center;gap:8px;transition:color .2s;position:sticky;top:0;background:var(--bg);padding:28px 0 16px;z-index:2;margin-bottom:32px;}
+.ap-back:hover{color:var(--fg);}
+.ap-layout{display:grid;grid-template-columns:1fr 1fr;height:100vh;overflow:hidden;}
+.ap-left{padding:0 72px 60px;overflow-y:auto;display:flex;flex-direction:column;scrollbar-none;}
+.ap-left::-webkit-scrollbar{display:none;}
+.ap-accent-bar{height:2px;width:48px;margin-bottom:40px;transition:background .3s;}
+.ap-title{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:72px;line-height:.92;letter-spacing:-2.5px;margin-bottom:12px;color:var(--fg);transition:color var(--tr);}
+.ap-sub{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;font-weight:300;letter-spacing:2px;text-transform:uppercase;color:var(--fg-mid);margin-bottom:28px;transition:color var(--tr);}
+.ap-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:40px;}
+.tag{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:8px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;padding:4px 10px;border:1px solid var(--fg-faint);color:var(--fg-mid);transition:border-color var(--tr),color var(--tr);}
+.tag.new-tag{border-color:var(--fg);color:var(--fg);}
+.ap-date{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;font-weight:300;letter-spacing:1.5px;color:var(--fg-mid);margin-bottom:28px;text-transform:uppercase;transition:color var(--tr);}
+.ap-desc{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.9;font-weight:300;color:var(--fg);transition:color var(--tr);flex:1;}
+.ap-reserve-btn{margin-top:48px;align-self:flex-start;background:var(--fg);color:var(--bg);border:none;padding:12px 32px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:background var(--tr),color var(--tr),opacity .2s;}
+.ap-reserve-btn:hover{opacity:.65;}
+.ap-related{margin-top:40px;padding-top:32px;border-top:1px solid var(--fg-faint);}
+.ap-related h3{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:8px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:var(--fg-mid);margin-bottom:16px;}
+.ap-related-item{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;font-weight:300;color:var(--fg-mid);cursor:pointer;padding:10px 0;border-bottom:1px solid var(--fg-faint);transition:color .2s,border-color var(--tr);letter-spacing:.3px;}
+.ap-related-item:hover{color:var(--fg);}
+.ap-right{position:relative;overflow:hidden;background:#111;}
+.ap-img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92;transition:opacity .4s;}
+.ap-img:hover{opacity:1;}
+
+/* ── ABOUT PAGE ── */
+#about-page{position:fixed;inset:0;background:var(--bg);display:none;z-index:400;overflow-y:auto;transition:background var(--tr);}
+.page-back{position:fixed;top:28px;right:32px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:1.8px;text-transform:uppercase;background:none;border:none;color:var(--fg-mid);cursor:pointer;z-index:500;transition:color .2s;}
+.page-back:hover{color:var(--fg);}
+.about-sec{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:120px 160px;position:relative;}
+.about-txt{text-align:center;max-width:680px;will-change:transform;}
+.about-txt h2{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:74px;line-height:.9;letter-spacing:-3px;margin-bottom:32px;color:var(--fg);transition:color var(--tr);}
+.about-txt p{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:2;font-weight:300;color:var(--fg-mid);transition:color var(--tr);letter-spacing:.3px;}
+.shape-div{width:86px;height:86px;margin:50px 0;transition:background .13s,clip-path .13s;flex-shrink:0;}
+
+/* ── CONTACT PAGE ── */
+#contact-page{position:fixed;inset:0;background:var(--bg);display:none;z-index:400;transition:background var(--tr);}
+.contact-inner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:520px;}
+.contact-inner h1{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:96px;line-height:.85;letter-spacing:-4px;margin-bottom:56px;color:var(--fg);transition:color var(--tr);}
+.contact-info{display:flex;flex-direction:column;gap:14px;margin-bottom:48px;}
+.c-line{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;font-weight:300;letter-spacing:1px;color:var(--fg-mid);transition:color var(--tr);}
+.c-line a{color:var(--fg);text-decoration:none;transition:opacity .2s;}
+.c-line a:hover{opacity:.45;}
+.cform{display:flex;flex-direction:column;}
+.cform input,.cform textarea{background:none;border:none;border-bottom:1px solid var(--fg-faint);padding:14px 0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;font-weight:300;color:var(--fg);outline:none;transition:border-color .2s,color var(--tr);}
+.cform input:focus,.cform textarea:focus{border-bottom-color:var(--fg);}
+.cform input::placeholder,.cform textarea::placeholder{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:1.8px;text-transform:uppercase;color:var(--fg-mid);}
+.cform textarea{resize:none;height:72px;}
+.cform .c-submit{margin-top:28px;background:var(--fg);color:var(--bg);border:none;padding:12px 32px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:2px;text-transform:uppercase;cursor:pointer;align-self:flex-end;transition:background var(--tr),color var(--tr),opacity .2s;}
+.cform .c-submit:hover{opacity:.65;}
+
+/* ── BOOK PAGE ── */
+#book-page{position:fixed;inset:0;background:var(--bg);display:none;z-index:450;overflow:hidden;transition:background var(--tr);}
+#book-page .page-back{position:fixed;top:28px;right:32px;}
+.book-layout{display:grid;grid-template-columns:1fr 1fr;height:100vh;}
+.book-left{position:relative;overflow:hidden;background:#0a0a0a;}
+.book-left-img{width:100%;height:100%;object-fit:cover;display:block;opacity:.7;}
+.book-left-overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:56px;}
+.book-left-name{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:52px;line-height:.9;letter-spacing:-2px;color:#fff;}
+.book-left-sub{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;font-weight:300;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.5);margin-top:12px;}
+.book-right{padding:80px 72px;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;scrollbar-width:none;}
+.book-right::-webkit-scrollbar{display:none;}
+.book-eyebrow{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:var(--fg-mid);margin-bottom:48px;display:flex;align-items:center;gap:16px;}
+.book-eyebrow::before{content:'';display:block;width:24px;height:1px;background:var(--fg-mid);}
+.book-title{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:56px;line-height:.88;letter-spacing:-2.5px;color:var(--fg);margin-bottom:48px;transition:color var(--tr);}
+.bform{display:flex;flex-direction:column;gap:0;}
+.bform input,.bform textarea,.bform select{background:none;border:none;border-bottom:1px solid var(--fg-faint);padding:16px 0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;font-weight:300;color:var(--fg);outline:none;width:100%;transition:border-color .2s,color var(--tr);appearance:none;}
+.bform select option{background:var(--bg);color:var(--fg);}
+.bform input:focus,.bform textarea:focus,.bform select:focus{border-bottom-color:var(--fg);}
+.bform input::placeholder,.bform textarea::placeholder{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:1.8px;text-transform:uppercase;color:var(--fg-mid);}
+.bform textarea{resize:none;height:72px;}
+.bform-row{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.book-submit{margin-top:40px;align-self:flex-start;background:var(--fg);color:var(--bg);border:none;padding:14px 40px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:400;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:background var(--tr),color var(--tr),opacity .2s;}
+.book-submit:hover{opacity:.65;}
+.book-note{margin-top:20px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:9px;font-weight:300;letter-spacing:.5px;color:var(--fg-mid);}
+</style>
+</head>
+<body>
+
+<div id="loader"><div id="loader-shape"></div></div>
+<div id="tx-overlay"></div>
+
+<div id="app">
+  <header id="hdr">
+    <span id="logo" onclick="goHome()">
+      <span class="l-static">H</span><span class="l-expand l-ey">ey</span><span class="l-static">S</span><span class="l-expand l-pace">pace</span>
+    </span>
+    <nav id="nav">
+      <button class="nbtn" onclick="openAbout()">About</button>
+      <button class="nbtn" onclick="openContact()">Contact</button>
+    </nav>
+  </header>
+
+  <div id="dark-btn" onclick="toggleDark()"></div>
+  <button id="hey-btn-left" onclick="toggleChaos()">
+    <span class="hl">H</span><span class="hl">e</span><span class="hl">y</span>
+  </button>
+  <button id="hey-btn" onclick="toggleChaos()">
+    <span class="hl">H</span><span class="hl">e</span><span class="hl">y</span>
+  </button>
+  <div id="ftr">A Cultural Space</div>
+  <div id="act-label"><span class="ln"></span><span class="ls"></span></div>
+  <div id="chaos-label"><div class="cl-name"></div><div class="cl-sub"></div></div>
+
+  <!-- MAIN -->
+  <div id="main-page">
+    <div id="circle-wrap">
+      <svg id="main-svg" viewBox="-310 -310 620 620" width="600" height="600"></svg>
+      <div id="cat-list">
+        <span class="cat-item" data-cat="Workshop">Workshop</span>
+        <span class="cat-item" data-cat="Exposition">Exposition</span>
+        <span class="cat-item" data-cat="Talk">Talk</span>
+        <span class="cat-item" data-cat="Performance">Performance</span>
+        <span class="cat-item" data-cat="Residency">Residency</span>
+        <span class="cat-item" data-cat="Publication">Publication</span>
+        <span class="cat-item" data-cat="Screening">Screening</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY PAGE -->
+  <div id="act-page">
+    <div class="ap-layout">
+      <div class="ap-left">
+        <button class="ap-back" id="ap-back-btn" onclick="goHome()">← HeySpace</button>
+        <div class="ap-accent-bar" id="ap-accent-bar"></div>
+        <div class="ap-title" id="ap-title"></div>
+        <div class="ap-sub"   id="ap-sub"></div>
+        <div class="ap-tags"  id="ap-tags"></div>
+        <div class="ap-date"  id="ap-date"></div>
+        <div class="ap-desc"  id="ap-desc"></div>
+        <button class="ap-reserve-btn" id="ap-reserve-btn" onclick="">Reserve a Spot</button>
+        <div class="ap-related" id="ap-related"></div>
+      </div>
+      <div class="ap-right">
+        <img class="ap-img" id="ap-img" src="" alt="">
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div id="about-page">
+    <button class="page-back" onclick="goHome()">← Back</button>
+    <div class="about-sec"><div class="about-txt"><h2>A Space<br>For Design</h2><p>HeySpace is a multidisciplinary cultural space born from HeyStudio, dedicated to the exploration and celebration of graphic design in all its forms. We believe design is not just a profession — it is a language, a culture, a way of seeing the world.</p></div></div>
+    <div class="about-sec"><div class="shape-div" id="sdiv-1"></div><div class="about-txt"><h2>What We<br>Do</h2><p>We host workshops led by practicing designers, expositions of groundbreaking visual work, talks from voices shaping contemporary design culture, performances that push boundaries between design and art, residencies for emerging talent, and screenings of films that explore creativity.</p></div></div>
+    <div class="about-sec"><div class="shape-div" id="sdiv-2"></div><div class="about-txt"><h2>Hey<br>Studio</h2><p>HeyStudio is a full-service creative agency with expertise spanning Campaign, Branding, Strategy, Design, Motion, Live Action, and Experience. Founded on the belief that great design changes minds, we work with brands that want to say something worth hearing.</p></div></div>
+    <div class="about-sec"><div class="shape-div" id="sdiv-3"></div><div class="about-txt"><h2>Join<br>Us</h2><p>HeySpace is open to all — students, professionals, curious minds. Whether you come to learn, to show, to speak, or simply to experience, there is a place for you here. Design is for everyone who cares enough to look closely.</p></div></div>
+  </div>
+
+  <!-- BOOK / RESERVE PAGE -->
+  <div id="book-page">
+    <button class="page-back" onclick="closeBook()">← Back</button>
+    <div class="book-layout">
+      <div class="book-left">
+        <img class="book-left-img" id="book-img" src="" alt="">
+        <div class="book-left-overlay">
+          <div class="book-left-name" id="book-name"></div>
+          <div class="book-left-sub"  id="book-sub"></div>
+        </div>
+      </div>
+      <div class="book-right">
+        <div class="book-eyebrow">Reserve a Spot</div>
+        <div class="book-title" id="book-title">Secure<br>your place.</div>
+        <form class="bform" onsubmit="return false">
+          <div class="bform-row">
+            <input type="text"   placeholder="Name">
+            <input type="email"  placeholder="Email">
+          </div>
+          <div class="bform-row">
+            <input type="number" placeholder="Guests" min="1" max="10" value="1">
+            <select><option value="">Session preference</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select>
+          </div>
+          <textarea placeholder="Any questions or requests"></textarea>
+          <button type="submit" class="book-submit" id="book-submit-btn">Confirm Reservation</button>
+        </form>
+        <div class="book-note">We'll confirm your spot within 24 hours by email.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div id="contact-page">
+    <button class="page-back" onclick="goHome()">← Back</button>
+    <div class="contact-inner">
+      <h1>Say<br>Hey</h1>
+      <div class="contact-info">
+        <div class="c-line">Visit — <a href="#">Carrer del Disseny 12, Barcelona</a></div>
+        <div class="c-line">Write — <a href="#">space@heystudio.es</a></div>
+        <div class="c-line">Call — <a href="#">+34 933 000 000</a></div>
+      </div>
+      <form class="cform" onsubmit="return false">
+        <input type="text" placeholder="Name">
+        <input type="email" placeholder="Email">
+        <textarea placeholder="Message"></textarea>
+        <button type="submit" class="c-submit">Send</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   DATA
+   ================================================================ */
+/* Palette: olive · purple · lime · yellow — cycling across 16 segments */
+const PAL = ["#BCAF00","#C08AE0","#AAEE3A","#F0E010"];
+const ACTS = [
+  { id:0,  name:"Type Matters",       sub:"A Workshop on Typography",             cats:["Workshop"],                  color:PAL[0], image:"Screenshots/14.png",
+    date:"Apr 18, 2026 — 10:00",   desc:"An intensive workshop exploring the history, theory, and practice of typography. Participants experiment with letterforms, understand grid systems, and develop their own typographic voice under the guidance of master typographers." },
+  { id:1,  name:"Grid Systems",        sub:"Foundations of Visual Order",          cats:["Exposition"],                color:PAL[1], image:"Screenshots/13.png",
+    date:"May 2–30, 2026",          desc:"An exposition tracing the lineage of the grid from Müller-Brockmann to contemporary digital design. Original artifacts, printed specimens, and interactive installations reveal the invisible architecture that gives design its structure." },
+  { id:2,  name:"Brand New World",     sub:"The Future of Brand Identity",         cats:["Talk"],                      color:PAL[2], image:"Screenshots/1.png",
+    date:"Apr 25, 2026 — 19:00",   desc:"A panel discussion with five leading creative directors on how brand identity evolves in an age of algorithmic media, AI-generated content, and hyper-fragmented attention spans." },
+  { id:3,  name:"Motion Blur",         sub:"Design in Movement",                   cats:["Workshop","Screening"],      color:PAL[3], image:"Screenshots/8.png",
+    date:"May 10, 2026 — 11:00",   desc:"Half workshop, half screening. The morning introduces motion design fundamentals — timing, easing, visual hierarchy in motion. The afternoon screens a curated selection of motion design films." },
+  { id:4,  name:"The Printed Word",    sub:"Typography & Publication Design",      cats:["Exposition","Publication"],  color:PAL[0], image:"Screenshots/9.png",
+    date:"Jun 1–28, 2026",          desc:"An exposition-publication hybrid celebrating the art of the printed page. Original layouts, limited-edition zines, and an accompanying publication bring together the most compelling print design of the past five years." },
+  { id:5,  name:"Color Theory Lab",    sub:"Applied Color for Designers",          cats:["Workshop"],                  color:PAL[1], image:"Screenshots/6.png",
+    date:"Apr 30, 2026 — 10:00",   desc:"A hands-on laboratory exploring color — its science, psychology, and application in graphic design. Participants leave with a personal color system and a deeper understanding of how color communicates meaning." },
+  { id:6,  name:"Sound & Vision",      sub:"When Design Meets Music",              cats:["Performance","Talk"],        color:PAL[2], image:"Screenshots/10.png",
+    date:"May 22, 2026 — 20:00",   desc:"A live performance and conversation at the intersection of sound and visual art. Three artists present work where music and design are indivisible." },
+  { id:7,  name:"Residency 2026",      sub:"Six Weeks, Six Designers",             cats:["Residency"],                 color:PAL[3], image:"Screenshots/15.png",
+    date:"Jun–Jul 2026",            desc:"Six emerging designers. Six weeks in HeySpace. Six final presentations. Our annual residency program offers time, space, and mentorship to designers at the edges of the discipline." },
+  { id:8,  name:"Zine Culture",        sub:"Self-Publishing as Creative Practice", cats:["Publication","Workshop"],    color:PAL[0], image:"Screenshots/3.png",
+    date:"May 15, 2026 — 10:00",   desc:"A one-day zine-making workshop followed by an open market where participants sell and swap their creations. An ode to the democratic, irreverent spirit of self-publishing." },
+  { id:9,  name:"After Hours",         sub:"Late Night Design Cinema",             cats:["Screening","Performance"],   color:PAL[1], image:"Screenshots/7.png",
+    date:"Every last Friday — 22:00", desc:"Monthly late-night screenings of films every designer should see. Followed by a live DJ set with visuals designed by a rotating roster of HeyStudio collaborators." },
+  { id:10, name:"Poster Archive",      sub:"100 Years of Graphic Persuasion",      cats:["Exposition"],                color:PAL[2], image:"Screenshots/12.png",
+    date:"May 8–Jun 8, 2026",      desc:"A curated archive of poster design from the early twentieth century to the present. Organized by decade, the exposition traces how design absorbed and reflected its time." },
+  { id:11, name:"Swiss Design Now",    sub:"Clarity in a Noisy World",             cats:["Talk"],                      color:PAL[3], image:"Screenshots/2.png",
+    date:"Jun 5, 2026 — 19:00",    desc:"A lecture on why the principles of the Swiss International Style remain as relevant as ever in contemporary digital design." },
+  { id:12, name:"Letterpress Lab",     sub:"From Lead Type to Fine Print",         cats:["Workshop","Publication"],    color:PAL[0], image:"Screenshots/4.png",
+    date:"May 24, 2026 — 10:00",   desc:"A hands-on workshop in our fully equipped letterpress studio. Participants set type by hand, ink the press, and leave with a printed broadside of their own design." },
+  { id:13, name:"Design & Power",      sub:"How Images Shape the World",           cats:["Talk"],                      color:PAL[1], image:"Screenshots/16.png",
+    date:"Jun 12, 2026 — 19:00",   desc:"A conversation about graphic design as a political act — how images, typefaces, and layouts have been used to build authority, inspire resistance, and shift public opinion." },
+  { id:14, name:"Open Type",           sub:"An Exposition on Variable Fonts",      cats:["Exposition","Talk"],         color:PAL[2], image:"Screenshots/11.png",
+    date:"Jun 15–Jul 15, 2026",    desc:"An exposition exploring the rise of variable fonts and their implications for the future of typographic expression." },
+  { id:15, name:"Dawn Sessions",       sub:"Performance & Moving Image",           cats:["Performance","Screening"],   color:PAL[3], image:"Screenshots/5.png",
+    date:"Jul 4, 2026 — 06:00",    desc:"An early-morning gathering in HeySpace where performance artists and filmmakers respond to the theme of beginnings. Coffee, community, and work made before the city wakes up." }
+];
+
+const VIVID = [...PAL,...PAL,...PAL,...PAL]; /* 4 palette colours × 4 = 16 */
+const SHAPE_CLIPS = [
+  "polygon(0% 0%,100% 0%,100% 100%,0% 100%)",
+  "polygon(0% 25%,100% 25%,100% 75%,0% 75%)",
+  "polygon(50% 0%,100% 100%,0% 100%)",
+  "circle(50% at 50% 50%)",
+  "polygon(50% 0%,100% 50%,50% 100%,0% 50%)",
+  "polygon(25% 0%,75% 0%,75% 100%,25% 100%)",
+];
+
+/* ================================================================
+   STATE
+   ================================================================ */
+let isDark      = false;
+let chaosMode   = false;
+let reassembling= false;
+let currentPage = 'main';
+let hovIdx      = -1;
+let segData     = [];
+let chaosSegs   = [];   // { el, body, act, origX, origY, bW, bH }
+let svgRotDeg   = 0;    // cumulative circle rotation from scroll
+
+/* Matter.js references */
+let mEngine = null, mRunner = null, mAnimFid = null, mMouseConstraint = null;
+
+const { Engine, Runner, Bodies, Body, World, Events, Mouse, MouseConstraint } = Matter;
+
+/* ================================================================
+   UTILS
+   ================================================================ */
+const r2 = n => n.toFixed(2);
+function setHeyColor(c){
+  ['hey-btn','hey-btn-left'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.color=c;});
+}
+
+function arcPath(outerR, innerR, startDeg, endDeg){
+  const s=(startDeg-90)*Math.PI/180, e=(endDeg-90)*Math.PI/180;
+  const large=(endDeg-startDeg)>180?1:0;
+  return `M ${r2(outerR*Math.cos(s))} ${r2(outerR*Math.sin(s))} A ${outerR} ${outerR} 0 ${large} 1 ${r2(outerR*Math.cos(e))} ${r2(outerR*Math.sin(e))} L ${r2(innerR*Math.cos(e))} ${r2(innerR*Math.sin(e))} A ${innerR} ${innerR} 0 ${large} 0 ${r2(innerR*Math.cos(s))} ${r2(innerR*Math.sin(s))} Z`;
+}
+
+/* Compute axis-aligned bounding box of an arc segment in SVG space */
+function getArcBBox(s0, s1, pad=5){
+  const pts=[];
+  for(let a=s0; a<=s1; a+=1.5){
+    const rad=(a-90)*Math.PI/180;
+    pts.push({x:OR*Math.cos(rad),y:OR*Math.sin(rad)});
+    pts.push({x:IR*Math.cos(rad),y:IR*Math.sin(rad)});
+  }
+  const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y);
+  const minX=Math.min(...xs)-pad, minY=Math.min(...ys)-pad;
+  const maxX=Math.max(...xs)+pad, maxY=Math.max(...ys)+pad;
+  return { minX, minY, width: maxX-minX, height: maxY-minY };
+}
+
+/* ================================================================
+   LOADER
+   ================================================================ */
+function startLoader(){
+  const el=document.getElementById('loader-shape');
+  let step=0;
+  const run=()=>{
+    el.style.background=VIVID[step%VIVID.length];
+    el.style.clipPath=SHAPE_CLIPS[step%SHAPE_CLIPS.length];
+    step++;
+    if(step<18) setTimeout(run,170); else setTimeout(endLoader,200);
+  };
+  setTimeout(run,80);
+}
+function endLoader(){
+  gsap.to('#loader',{opacity:0,duration:.45,ease:'power2.out',onComplete:()=>document.getElementById('loader').style.display='none'});
+  gsap.to('#app',{opacity:1,duration:.5,delay:.15,ease:'power2.out',onComplete:()=>{buildCircle();setupCatHovers();setupHeyWave();}});
+}
+
+/* ================================================================
+   CIRCLE
+   ================================================================ */
+const OR=252, IR=185, GAP=0;
+
+function buildCircle(){
+  const svg=document.getElementById('main-svg');
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  segData=[];
+  const n=ACTS.length, span=(360-GAP*n)/n;
+  ACTS.forEach((act,i)=>{
+    const s0=i*(span+GAP), s1=s0+span, mid=(s0+s1)/2;
+    const base=arcPath(OR,IR,s0,s1);
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.style.cursor='pointer';
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d',base); p.setAttribute('fill',act.color); p.setAttribute('stroke','none');
+    g.appendChild(p);
+    g.addEventListener('mouseenter',()=>onSegEnter(i,mid));
+    g.addEventListener('mouseleave',onSegLeave);
+    g.addEventListener('click',()=>onSegClick(i));
+    svg.appendChild(g);
+    segData.push({g,p,s0,s1,mid,act});
+  });
+}
+
+function onSegEnter(idx,mid){
+  if(chaosMode||reassembling) return;
+  hovIdx=idx;
+  const act=ACTS[idx];
+  const mr=(mid-90)*Math.PI/180;
+  segData.forEach((sd,i)=>{
+    if(i===idx){
+      gsap.to(sd.g,{x:Math.cos(mr)*16,y:Math.sin(mr)*16,duration:.32,ease:'power2.out',overwrite:true});
+      gsap.to(sd.p,{opacity:1,duration:.2,overwrite:true});
+    } else {
+      gsap.to(sd.g,{x:0,y:0,duration:.28,ease:'power2.out',overwrite:true});
+      gsap.to(sd.p,{opacity:.2,duration:.2,overwrite:true});
+    }
+  });
+  document.querySelectorAll('.cat-item').forEach(el=>el.classList.toggle('lit',act.cats.includes(el.dataset.cat)));
+  showLabel(act, OR+26, mr);
+  setHeyColor(act.color);
+}
+function onSegLeave(){
+  if(chaosMode||reassembling) return;
+  hovIdx=-1;
+  segData.forEach(sd=>{
+    gsap.to(sd.g,{x:0,y:0,duration:.25,ease:'power2.out',overwrite:true});
+    gsap.to(sd.p,{opacity:1,duration:.2,overwrite:true});
+  });
+  document.querySelectorAll('.cat-item').forEach(el=>el.classList.remove('lit'));
+  document.getElementById('act-label').style.opacity='0';
+  setHeyColor('');
+}
+function showLabel(act, dist, mr){
+  /* Offset mr by current SVG rotation so label tracks the rotated segment */
+  const adjMr=mr+svgRotDeg*Math.PI/180;
+  const cx=window.innerWidth/2, cy=window.innerHeight/2;
+  const lx=cx+Math.cos(adjMr)*dist, ly=cy+Math.sin(adjMr)*dist;
+  const lbl=document.getElementById('act-label');
+  lbl.querySelector('.ln').textContent=act.name;
+  lbl.querySelector('.ls').textContent=act.sub;
+  lbl.style.left=lx+'px'; lbl.style.top=ly+'px';
+  lbl.style.transform=Math.cos(adjMr)>=0?'translateY(-50%)':'translate(-100%,-50%)';
+  lbl.style.opacity='1';
+}
+
+function setupCatHovers(){
+  document.querySelectorAll('.cat-item').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{
+      if(chaosMode||reassembling||hovIdx>=0) return;
+      const cat=el.dataset.cat;
+      segData.forEach(sd=>{
+        const mr=(sd.mid-90)*Math.PI/180;
+        if(sd.act.cats.includes(cat)){
+          gsap.to(sd.g,{x:Math.cos(mr)*14,y:Math.sin(mr)*14,duration:.3,ease:'power2.out',overwrite:true});
+          gsap.to(sd.p,{opacity:1,duration:.2,overwrite:true});
+        } else {
+          gsap.to(sd.g,{x:0,y:0,duration:.28,ease:'power2.out',overwrite:true});
+          gsap.to(sd.p,{opacity:.15,duration:.2,overwrite:true});
+        }
+      });
+    });
+    el.addEventListener('mouseleave',()=>{
+      if(hovIdx>=0) return;
+      segData.forEach(sd=>{
+        gsap.to(sd.g,{x:0,y:0,duration:.25,ease:'power2.out',overwrite:true});
+        gsap.to(sd.p,{opacity:1,duration:.2,overwrite:true});
+      });
+    });
+  });
+}
+
+/* ================================================================
+   HEY BUTTON — wave animation
+   ================================================================ */
+function setupHeyWave(){
+  ['hey-btn','hey-btn-left'].forEach(id=>{
+    const btn=document.getElementById(id);
+    if(!btn) return;
+    const letters=btn.querySelectorAll('.hl');
+    let waveTl=null;
+    btn.addEventListener('mouseenter',()=>{
+      if(waveTl) waveTl.kill();
+      waveTl=gsap.timeline({repeat:-1,repeatDelay:.15});
+      letters.forEach((l,i)=>{
+        waveTl.to(l,{x:11, duration:.18,ease:'power2.out'},i*0.09)
+              .to(l,{x:0,  duration:.26,ease:'bounce.out'}, i*0.09+.18);
+      });
+    });
+    btn.addEventListener('mouseleave',()=>{
+      if(waveTl){waveTl.kill();waveTl=null;}
+      gsap.to(letters,{x:0,duration:.2,ease:'power2.out'});
+    });
+  });
+}
+
+/* ================================================================
+   SEGMENT CLICK
+   ================================================================ */
+function onSegClick(idx){
+  doTransition(ACTS[idx].color,()=>showActivity(idx));
+}
+
+/* ================================================================
+   PAGE TRANSITION
+   ================================================================ */
+function doTransition(color,cb){
+  const ov=document.getElementById('tx-overlay');
+  ov.innerHTML='';
+  const c=document.createElement('div');
+  c.className='tx-circle';
+  c.style.cssText=`width:16px;height:16px;background:${color};top:50%;left:50%;margin:-8px 0 0 -8px;`;
+  ov.appendChild(c);
+  const ms=Math.ceil(Math.sqrt(window.innerWidth**2+window.innerHeight**2)/8)*2;
+  ov.style.pointerEvents='all';
+  gsap.to(c,{scale:ms,duration:.62,ease:'power3.in',
+    onComplete:()=>{
+      if(cb) cb();
+      gsap.to(c,{opacity:0,duration:.32,delay:.04,onComplete:()=>{ov.innerHTML='';ov.style.pointerEvents='none';}});
+    }
+  });
+}
+
+/* ================================================================
+   PAGE MANAGEMENT
+   ================================================================ */
+function hideAll(){
+  ['main-page','act-page','about-page','contact-page','book-page'].forEach(id=>document.getElementById(id).style.display='none');
+  killChaos();
+}
+function killChaos(){
+  /* stop physics */
+  if(mAnimFid){cancelAnimationFrame(mAnimFid);mAnimFid=null;}
+  if(mMouseConstraint&&mEngine){World.remove(mEngine.world,mMouseConstraint);}
+  mMouseConstraint=null;
+  if(mRunner){Runner.stop(mRunner);mRunner=null;}
+  if(mEngine){World.clear(mEngine.world,false);Engine.clear(mEngine);mEngine=null;}
+  /* remove dom elements */
+  chaosSegs.forEach(s=>{if(s.el&&s.el.parentNode) s.el.remove();});
+  chaosSegs=[];
+  chaosMode=false; reassembling=false;
+  setHeyColor('');
+  document.getElementById('act-label').style.opacity='0';
+  document.getElementById('chaos-label').style.opacity='0';
+  const svg=document.getElementById('main-svg');
+  const cl=document.getElementById('cat-list');
+  if(svg) gsap.set(svg,{opacity:1});
+  if(cl)  gsap.set(cl, {opacity:1});
+}
+function goHome(){
+  svgRotDeg=0;
+  doTransition(isDark?'#1a1a1a':'#e4e4e4',()=>{
+    hideAll();
+    document.getElementById('main-page').style.display='block';
+    currentPage='main';
+    setTimeout(()=>{buildCircle();setupCatHovers();gsap.set('#main-svg',{rotation:0});},80);
+  });
+}
+function showActivity(idx){
+  const act=ACTS[idx];
+  /* title & accent */
+  document.getElementById('ap-title').textContent=act.name;
+  document.getElementById('ap-sub').textContent=act.sub;
+  document.getElementById('ap-accent-bar').style.background=act.color;
+  document.getElementById('ap-date').textContent=act.date;
+  document.getElementById('ap-desc').textContent=act.desc;
+  /* image */
+  document.getElementById('ap-img').src=act.image;
+  document.getElementById('ap-img').alt=act.name;
+  /* reserve button wires up to openBook */
+  document.getElementById('ap-reserve-btn').onclick=()=>openBook(idx);
+  document.getElementById('ap-reserve-btn').style.background=act.color;
+  document.getElementById('ap-reserve-btn').style.color='#fff';
+  /* tags */
+  const tagsEl=document.getElementById('ap-tags');
+  tagsEl.innerHTML='';
+  act.cats.forEach(c=>{const t=document.createElement('span');t.className='tag';t.textContent=c;tagsEl.appendChild(t);});
+  /* related */
+  const rel=document.getElementById('ap-related');
+  rel.innerHTML='';
+  const others=ACTS.filter(a=>a.id!==idx&&a.cats.some(c=>act.cats.includes(c))).slice(0,3);
+  if(others.length){
+    const h=document.createElement('h3');h.textContent='Also at HeySpace';rel.appendChild(h);
+    others.forEach(o=>{const d=document.createElement('div');d.className='ap-related-item';d.textContent=o.name;d.onclick=()=>doTransition(o.color,()=>showActivity(o.id));rel.appendChild(d);});
+  }
+  hideAll();
+  const pg=document.getElementById('act-page');
+  pg.style.display='block';
+  const left=pg.querySelector('.ap-left');
+  if(left) left.scrollTop=0;
+  currentPage='activity';
+  gsap.from('#act-page',{opacity:0,duration:.35,ease:'power2.out'});
+  gsap.from('.ap-title',{y:32,opacity:0,duration:.55,delay:.06,ease:'power3.out'});
+  gsap.from('.ap-sub',  {y:20,opacity:0,duration:.45,delay:.12,ease:'power3.out'});
+  gsap.from('.ap-img',  {scale:1.04,opacity:0,duration:.7,delay:.1,ease:'power2.out'});
+}
+function openBook(idx){
+  const act=ACTS[idx];
+  document.getElementById('book-img').src=act.image;
+  document.getElementById('book-img').alt=act.name;
+  document.getElementById('book-name').textContent=act.name;
+  document.getElementById('book-sub').textContent=act.sub;
+  document.getElementById('book-submit-btn').style.background=act.color;
+  document.getElementById('book-submit-btn').style.color='#fff';
+  /* store current activity for back button */
+  document.getElementById('book-page').dataset.actIdx=idx;
+  hideAll();
+  document.getElementById('book-page').style.display='block';
+  currentPage='book';
+  gsap.from('#book-page',{opacity:0,duration:.35,ease:'power2.out'});
+  gsap.from('.book-title',{y:28,opacity:0,duration:.55,delay:.08,ease:'power3.out'});
+  gsap.from('.bform',{y:20,opacity:0,duration:.45,delay:.15,ease:'power3.out'});
+  gsap.from('.book-left-overlay',{y:16,opacity:0,duration:.6,delay:.12,ease:'power3.out'});
+}
+function closeBook(){
+  const idx=parseInt(document.getElementById('book-page').dataset.actIdx||'0');
+  hideAll();
+  const pg=document.getElementById('act-page');
+  pg.style.display='block';
+  currentPage='activity';
+  gsap.from('#act-page',{opacity:0,duration:.3,ease:'power2.out'});
+}
+function openAbout(){
+  doTransition(VIVID[Math.floor(Math.random()*VIVID.length)],()=>{
+    hideAll();
+    const pg=document.getElementById('about-page');
+    pg.style.display='block'; pg.scrollTop=0; currentPage='about';
+    initAboutShapes();
+    gsap.from('.about-txt',{y:65,opacity:0,stagger:.1,duration:.8,ease:'power3.out'});
+    pg.addEventListener('scroll',onAboutScroll);
+  });
+}
+function openContact(){
+  doTransition(VIVID[Math.floor(Math.random()*VIVID.length)],()=>{
+    hideAll();
+    document.getElementById('contact-page').style.display='block'; currentPage='contact';
+    gsap.from('.contact-inner',{y:45,opacity:0,duration:.6,ease:'power3.out'});
+  });
+}
+
+/* ================================================================
+   DARK MODE
+   ================================================================ */
+function toggleDark(){
+  isDark=!isDark;
+  document.body.classList.toggle('dark',isDark);
+}
+
+/* ================================================================
+   CHAOS MODE — Matter.js gravity, original arc shapes fall
+   ================================================================ */
+function toggleChaos(){
+  if(currentPage!=='main' || reassembling) return;
+  chaosMode ? reassemble() : startChaos();
+}
+
+function startChaos(){
+  chaosMode=true;
+  svgRotDeg=0;
+  gsap.set('#main-svg',{rotation:0});
+  const W=window.innerWidth, H=window.innerHeight;
+  const cx=W/2, cy=H/2;
+
+  /* Hide circle & menu instantly — no fade, prevents ghost flicker */
+  gsap.set('#main-svg',{opacity:0});
+  gsap.set('#cat-list',{opacity:0});
+
+  /* Init Matter.js engine */
+  mEngine=Engine.create({gravity:{x:0,y:1}});
+  mRunner=Runner.create();
+
+  /* Static boundaries */
+  const floor = Bodies.rectangle(W/2, H+25,  W+200, 50, {isStatic:true, friction:.6,  restitution:.15});
+  const wallL  = Bodies.rectangle(-25,  H/2,  50,    H+200, {isStatic:true, friction:.3});
+  const wallR  = Bodies.rectangle(W+25, H/2,  50,    H+200, {isStatic:true, friction:.3});
+  World.add(mEngine.world, [floor, wallL, wallR]);
+
+  chaosSegs=[];
+
+  segData.forEach((sd,i)=>{
+    const mr=(sd.mid-90)*Math.PI/180;
+
+    /* Arc bounding box (SVG coordinate space) */
+    const bbox=getArcBBox(sd.s0, sd.s1);
+    const bW=Math.ceil(bbox.width), bH=Math.ceil(bbox.height);
+
+    /* Circle position — used for reassembly animation */
+    const avgR=(OR+IR)/2;
+    const circleX=cx+Math.cos(mr)*avgR;
+    const circleY=cy+Math.sin(mr)*avgR;
+
+    /* Fall from the arc's original position in the circle */
+    const startX=circleX;
+    const startY=circleY;
+
+    /* Hitbox: rotated rectangle matching arc chord × ring-thickness.
+       Much tighter than bounding-box — follows the actual arc silhouette. */
+    const halfAngRad=(sd.s1-sd.s0)*0.5*Math.PI/180;
+    const arcChord =2*avgR*Math.sin(halfAngRad)+4;  /* chord ≈ 85 px */
+    const ringThick=(OR-IR)+4;                       /* thickness ≈ 71 px */
+    const tangAngle=mr+Math.PI*0.5;                  /* tangential = radial+90° */
+    const physBody=Bodies.rectangle(startX, startY, arcChord, ringThick, {
+      restitution:    0.15,
+      friction:       0.2,   /* low → pieces slide off each other */
+      frictionStatic: 0.04,
+      frictionAir:    0.01,
+      density:        0.003,
+      angle:          tangAngle  /* arc's natural tangential orientation */
+    });
+    Body.setInertia(physBody, Infinity);  /* lock orientation — no tumbling */
+    /* Stagger release one by one */
+    physBody.isStatic=true;
+    World.add(mEngine.world, physBody);
+    setTimeout(()=>{ if(physBody) Body.setStatic(physBody,false); }, i*55);
+
+    /* Visual element — div with embedded SVG of the ORIGINAL arc shape */
+    const div=document.createElement('div');
+    div.style.cssText=`
+      position:fixed;left:0;top:0;
+      width:${bW}px;height:${bH}px;
+      cursor:pointer;z-index:250;
+      pointer-events:all;
+      transform-origin:${bW/2}px ${bH/2}px;
+    `;
+    /* Embed arc path in a SVG whose viewBox tightly frames the arc */
+    div.innerHTML=`<svg width="${bW}" height="${bH}" viewBox="${bbox.minX} ${bbox.minY} ${bbox.width} ${bbox.height}" style="overflow:visible;display:block"><path d="${sd.p.getAttribute('d')}" fill="${sd.act.color}"/></svg>`;
+    document.body.appendChild(div);
+
+    /* Start = circle position = reassembly target (same point) */
+    const origX=circleX-bW/2;
+    const origY=circleY-bH/2;
+    gsap.set(div,{x:origX, y:origY});
+
+    /* Hover → large centre label; mousedown/up for click-vs-drag detection */
+    div.addEventListener('mouseenter',()=>{
+      setHeyColor(sd.act.color);
+      const cl=document.getElementById('chaos-label');
+      cl.querySelector('.cl-name').textContent=sd.act.name;
+      cl.querySelector('.cl-name').style.color=sd.act.color;
+      cl.querySelector('.cl-sub').textContent=sd.act.sub;
+      cl.style.opacity='1';
+    });
+    div.addEventListener('mouseleave',()=>{
+      setHeyColor('');
+      document.getElementById('chaos-label').style.opacity='0';
+    });
+    let _md=0,_mx=0,_my=0;
+    div.addEventListener('mousedown',(e)=>{_md=Date.now();_mx=e.clientX;_my=e.clientY;});
+    div.addEventListener('mouseup',(e)=>{
+      const dt=Date.now()-_md,dx=e.clientX-_mx,dy=e.clientY-_my;
+      if(dt<280&&Math.sqrt(dx*dx+dy*dy)<8) onSegClick(sd.act.id);
+    });
+
+    chaosSegs.push({el:div, body:physBody, act:sd.act, origX, origY, bW, bH});
+  });
+
+  /* Run physics */
+  Runner.run(mRunner, mEngine);
+
+  /* Drag — Matter.js MouseConstraint (uses DOM clientX/Y = physics coords) */
+  const mouse=Mouse.create(document.body);
+  /* Keep pixelRatio=1: physics world uses CSS pixels, same as clientX/Y */
+  mouse.pixelRatio=1;
+  mMouseConstraint=MouseConstraint.create(mEngine,{
+    mouse,
+    constraint:{stiffness:0.18,damping:0.12,render:{visible:false}}
+  });
+  World.add(mEngine.world,mMouseConstraint);
+
+  /* DOM sync loop */
+  function tick(){
+    if(!chaosMode) return;
+    chaosSegs.forEach(({el,body,bW,bH})=>{
+      const {x,y}=body.position;
+      gsap.set(el,{x:x-bW/2, y:y-bH/2});
+    });
+    mAnimFid=requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+function reassemble(){
+  reassembling=true;
+  /* Stop physics */
+  if(mAnimFid){cancelAnimationFrame(mAnimFid);mAnimFid=null;}
+  if(mMouseConstraint&&mEngine){World.remove(mEngine.world,mMouseConstraint);}
+  mMouseConstraint=null;
+  if(mRunner){Runner.stop(mRunner);}
+  document.getElementById('act-label').style.opacity='0';
+  document.getElementById('chaos-label').style.opacity='0';
+
+  let done=0;
+  const total=chaosSegs.length;
+  if(total===0){finishReassemble();return;}
+
+  chaosSegs.forEach((seg,i)=>{
+    gsap.to(seg.el,{
+      x:seg.origX, y:seg.origY, rotation:0,
+      duration:.5+i*.02, ease:'power3.out', overwrite:true,
+      onComplete(){
+        done++;
+        if(done===total) finishReassemble();
+      }
+    });
+  });
+}
+
+function finishReassemble(){
+  gsap.set('#main-svg',{rotation:0});
+  gsap.to('#main-svg',{opacity:1,duration:.3});
+  gsap.to('#cat-list',{opacity:1,duration:.3,
+    onComplete(){
+      chaosSegs.forEach(s=>{if(s.el) s.el.remove();});
+      chaosSegs=[];
+      if(mEngine){World.clear(mEngine.world,false);Engine.clear(mEngine);mEngine=null;}
+      if(mRunner){mRunner=null;}
+      document.getElementById('chaos-label').style.opacity='0';
+      chaosMode=false; reassembling=false;
+    }
+  });
+}
+
+/* ================================================================
+   ABOUT SCROLL SHAPES
+   ================================================================ */
+function initAboutShapes(){
+  ['sdiv-1','sdiv-2','sdiv-3'].forEach((id,i)=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.style.background=VIVID[(i*4)%VIVID.length];
+    el.style.clipPath=SHAPE_CLIPS[0];
+  });
+}
+function onAboutScroll(e){
+  const sy=e.target.scrollTop, step=Math.floor(sy/65);
+  ['sdiv-1','sdiv-2','sdiv-3'].forEach((id,i)=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.style.background=VIVID[(step+i*3)%VIVID.length];
+    el.style.clipPath=SHAPE_CLIPS[(step+i)%SHAPE_CLIPS.length];
+  });
+  document.querySelectorAll('.about-txt').forEach((bl,i)=>{
+    bl.style.transform=`translateX(${(sy*.055)*(i%2===0?1:-1)}px)`;
+  });
+}
+
+/* ================================================================
+   SCROLL → CIRCLE ROTATION
+   ================================================================ */
+window.addEventListener('wheel',(e)=>{
+  if(currentPage!=='main'||chaosMode||reassembling) return;
+  e.preventDefault();
+  /* Speed adapts to scroll intensity: deltaY can be 1-120 depending on device */
+  svgRotDeg+=e.deltaY*0.05;
+  gsap.to('#main-svg',{
+    rotation:svgRotDeg,
+    transformOrigin:'50% 50%',
+    duration:0.55,
+    ease:'power2.out',
+    overwrite:'auto'
+  });
+},{passive:false});
+
+/* ================================================================
+   INIT
+   ================================================================ */
+window.addEventListener('load',()=>{
+  document.getElementById('main-page').style.display='block';
+  startLoader();
+});
+</script>
+</body>
+</html>
